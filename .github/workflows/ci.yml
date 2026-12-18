@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  project:
+    name: Project checks (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Verify project documentation
+        shell: pwsh
+        run: |
+          foreach ($file in @('README.md', 'LICENSE')) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing $file" }
+          }
+          if (!(Select-String -LiteralPath 'README.md' -Pattern '^# WinTidy$' -Quiet)) {
+            throw 'README.md is missing the project heading.'
+          }
+          if (!(Select-String -LiteralPath 'README.md' -Pattern '](LICENSE)' -SimpleMatch -Quiet)) {
+            throw 'README.md is missing its LICENSE link.'
+          }
+          if (!(Select-String -LiteralPath 'LICENSE' -Pattern '^MIT License$' -Quiet)) {
+            throw 'LICENSE is missing the MIT heading.'
+          }
+
+      - name: Build, lint, and test Rust when a workspace exists
+        shell: pwsh
+        run: |
+          if (!(Test-Path -LiteralPath 'Cargo.toml' -PathType Leaf)) {
+            Write-Host 'Documentation-only stage: Rust checks were not run.'
+            exit 0
+          }
+          cargo fmt --all -- --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked --workspace
+          exit $LASTEXITCODE
