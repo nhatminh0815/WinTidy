@@ -28,7 +28,7 @@ jobs:
       - name: Verify project documentation
         shell: pwsh
         run: |
-          foreach ($file in @('README.md', 'LICENSE')) {
+          foreach ($file in @('README.md', 'LICENSE', 'SECURITY.md')) {
             if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing $file" }
           }
           if (!(Select-String -LiteralPath 'README.md' -Pattern '^# WinTidy$' -Quiet)) {
@@ -41,13 +41,14 @@ jobs:
             throw 'LICENSE is missing the MIT heading.'
           }
 
-      - name: Build, lint, and test Rust when a workspace exists
+      - name: Build, lint, and test Rust
         shell: pwsh
         run: |
-          if (!(Test-Path -LiteralPath 'Cargo.toml' -PathType Leaf)) {
-            Write-Host 'Documentation-only stage: Rust checks were not run.'
-            exit 0
+          foreach ($file in @('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml')) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing $file" }
           }
+          rustc --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo fmt --all -- --check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo clippy --locked --workspace --all-targets -- -D warnings
