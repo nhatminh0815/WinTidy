@@ -1,25 +1,33 @@
 # WinTidy
 
-WinTidy is a planned Windows 11 cleanup utility written entirely in Rust. It will show what runs at startup and which optional apps are installed, then let you decide what to change. It is not a one-click debloater.
+**Know what runs on your PC. Choose what changes.**
 
-**Status:** Design only. There is no executable or release yet. Performance targets below have not been measured.
+WinTidy is a planned Windows 11 cleanup utility built entirely in Rust with a native Windows interface. It aims to make startup entries and optional apps easier to understand, without a blanket “debloat” button.
 
-## First release: scan, review, apply
+> **Project status: Design stage.** There is no downloadable build yet. Performance targets are not benchmark results.
 
-1. **Scan on demand.** Detect the Windows 11 build and list installed apps and startup entries. Scanning is read-only and does not request administrator access.
-2. **Review.** Classify entries as **Optional**, **Review first**, or **System-managed**, with a plain-English reason for each classification. Treat unknown entries as **Review first**. Nothing is selected by default.
-3. **Apply.** Preview the exact changes and apply only those the user confirms. Disable supported startup items without deleting them. For optional apps, use supported Windows or vendor uninstall flows rather than deleting files directly. Log the outcome locally. Offer undo for supported startup changes and reinstall guidance for removed apps where available.
+## How it will work
 
-## Keep it light
+| Step | What you can do |
+| --- | --- |
+| **Scan** | See your Windows 11 build, installed apps, and startup entries. Scanning is on demand, read-only, and does not need administrator access. |
+| **Review** | See each entry marked **Optional**, **Review first**, or **System-managed**, with a reason. Unknown items are marked **Review first**. Nothing is selected by default. |
+| **Apply** | Preview and confirm exactly what changes. Disable supported startup entries or use the official uninstaller for an optional app. WinTidy will keep a local change log. |
 
-- Native Windows UI in Rust, without a WebView, polling, resident service, or startup task. Closing the window exits the app.
-- Keep the scanner separate from the UI and the change executor. Scan only on demand; request elevation only for a confirmed operation that needs it.
-- **Initial targets:** under **30 MB idle working set** and **near-zero idle CPU**. On Windows 11, record the test machine and OS build, idle CPU averaged over 60 seconds, idle and peak working set, and scan time across repeated runs. Publish measured values with the demo, not just the targets.
+WinTidy will protect system-managed components, Windows Update, security protections, and device policies. It will offer undo for supported startup changes and reinstall guidance where available, not promise that every removal can be reversed.
 
-## Safety boundaries
+## Performance goals
 
-Never disable security protections or Windows Update, remove system-managed components, or override device policies. No forced registry cleanup, automatic bulk removal, or silent changes. Test read-only behavior and demonstrate disabling and restoring one harmless startup entry in a disposable Windows 11 VM before distributing a build.
+- **Under 30 MB idle working set** and **near-zero idle CPU** are the initial targets.
+- No embedded browser, background service, polling, or launch-at-startup behavior. Closing the window exits the app.
+- Publish the Windows build, test hardware, 60-second idle CPU average, idle and peak RAM, and scan times from repeated runs.
 
-## Later, if the measurements justify it
+## Roadmap
 
-Consider optional power profiles, read-only memory compression status, Windows Update settings that preserve security updates, and controls for background update download bandwidth. Do not promise faster internet or performance gains that have not been measured.
+1. Build the read-only scanner and native interface.
+2. Add reviewed changes and demonstrate disabling and restoring one harmless startup entry in a disposable Windows 11 VM before distributing a build.
+3. Consider optional power profiles, memory compression status, and Windows Update bandwidth settings. Security updates will stay enabled.
+
+## License
+
+[MIT](LICENSE)
